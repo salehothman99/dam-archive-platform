@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ _("حسابي") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("حسابي") }}</h1><p class="muted">{{ current_user.email }} · {{ role_label(current_user.role) }}</p></div></div>
+{% if current_user.must_change_password %}<div class="flash warning">{{ _("يجب تغيير كلمة المرور المؤقتة قبل المتابعة.") }}</div>{% endif %}
+<div class="card" style="max-width:520px">
+  <div class="card-h"><h2>{{ _("تغيير كلمة المرور") }}</h2></div>
+  <div class="card-b">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="cp">{{ _("كلمة المرور الحالية") }}</label><input id="cp" type="password" name="current_password" required dir="ltr" autocomplete="current-password"></div>
+      <div class="field"><label for="np">{{ _("كلمة المرور الجديدة") }}</label><input id="np" type="password" name="new_password" required minlength="10" dir="ltr" autocomplete="new-password">
+        <div class="help">{{ _("10 أحرف على الأقل، وتحتوي على حروف وأرقام.") }}</div></div>
+      <div class="field"><label for="cf">{{ _("تأكيد كلمة المرور") }}</label><input id="cf" type="password" name="confirm_password" required dir="ltr" autocomplete="new-password"></div>
+      <button class="btn primary" type="submit">{{ _("حفظ") }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

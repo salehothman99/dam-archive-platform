@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _("المستخدم") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("تعديل مستخدم") if user else _("إضافة مستخدم") }}</h1></div></div>
+<form class="card card-b" method="post" style="max-width:760px" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <div class="field"><label for="name">{{ _("الاسم") }} *</label><input id="name" type="text" name="name" required value="{{ user.name if user else '' }}"></div>
+    <div class="field"><label for="email">{{ _("البريد الإلكتروني") }} *</label><input id="email" type="email" name="email" required dir="ltr" value="{{ user.email if user else '' }}"></div>
+    <div class="field"><label for="role">{{ _("الدور") }}</label><select id="role" name="role">
+      {% for r in roles %}<option value="{{ r }}" {{ 'selected' if (user and user.role==r) or (not user and r=='viewer') }}>{{ role_label(r) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="company_id">{{ _("الشركة") }}</label><select id="company_id" name="company_id" {{ 'disabled' if comps|length < 2 }}>
+      {% for c in comps %}<option value="{{ c.id }}" {{ 'selected' if (user and user.company_id==c.id) or (not user and company and c.id==company.id) }}>{{ '— ' if c.parent_id }}{{ c.name(lang) }}</option>{% endfor %}</select>
+      <div class="help">{{ _("لا تنطبق على مدير المجموعة.") }}</div></div>
+    <div class="field"><label for="password">{{ _("كلمة مرور مؤقتة") }}{{ ' *' if not user }}</label><input id="password" type="password" name="password" dir="ltr" minlength="10" {{ 'required' if not user }} autocomplete="new-password">
+      <div class="help">{{ _("سيُطلب من المستخدم تغييرها عند الدخول.") }}{% if user %} {{ _("اتركها فارغة لعدم التغيير.") }}{% endif %}</div></div>
+    <div class="field"><label for="language">{{ _("لغة الواجهة") }}</label><select id="language" name="language"><option value="ar" {{ 'selected' if not user or user.language=='ar' }}>العربية</option><option value="en" {{ 'selected' if user and user.language=='en' }}>English</option></select></div>
+    <div class="field full"><label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if not user or user.active }}>{{ _("الحساب نشط") }}</label></div>
+    <div class="field full"><label class="check"><input type="checkbox" name="receive_alerts" value="1" {{ 'checked' if user and user.receive_alerts }}>{{ _("يستقبل تنبيهات انتهاء المستندات بالبريد") }}</label></div>
+  </div>
+  <div class="btn-row"><button class="btn primary" type="submit">{{ _("حفظ") }}</button><a class="btn" href="{{ url_for('admin.users') }}">{{ _("إلغاء") }}</a></div>
+</form>
+{% endblock %}

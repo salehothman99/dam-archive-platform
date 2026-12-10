@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import pager with context %}
+{% block title %}{{ _("سجل النشاط") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("سجل النشاط") }}</h1><p class="muted">{{ _("كل عملية في المنصة مسجّلة مع المستخدم والوقت وعنوان IP.") }}</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('admin.audit_csv', **args.to_dict()) }}"><svg class="i"><use href="#i-download"/></svg>{{ _("تصدير CSV") }}</a></div></div>
+<form class="card card-b" method="get" style="margin-bottom:16px"><div class="filters">
+  <div class="field"><label for="user">{{ _("المستخدم") }}</label><input id="user" type="text" name="user" value="{{ args.get('user','') }}" dir="ltr"></div>
+  <div class="field"><label for="action">{{ _("العملية") }}</label><select id="action" name="action"><option value="">{{ _("الكل") }}</option>
+    {% for a in actions %}<option value="{{ a }}" {{ 'selected' if args.get('action')==a }}>{{ action_label(a) }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="from">{{ _("من") }}</label><input id="from" type="date" name="from" value="{{ args.get('from','') }}"></div>
+  <div class="field"><label for="to">{{ _("إلى") }}</label><input id="to" type="date" name="to" value="{{ args.get('to','') }}"></div>
+  <div class="field btn-row">{% if current_user.is_group_admin %}<label class="check"><input type="checkbox" name="scope" value="all" {{ 'checked' if args.get('scope')=='all' }}>{{ _("كل الشركات") }}</label>{% endif %}
+    <button class="btn primary" type="submit">{{ _("تصفية") }}</button></div>
+</div></form>
+<div class="card"><div class="table-wrap"><table class="t responsive">
+<thead><tr><th>{{ _("الوقت (UTC)") }}</th><th>{{ _("المستخدم") }}</th><th>{{ _("العملية") }}</th><th>{{ _("العنصر") }}</th><th>{{ _("التفاصيل") }}</th><th>IP</th></tr></thead><tbody>
+{% for r in rows %}
+<tr><td class="first nowrap ltr small">{{ r.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+<td data-label="{{ _('المستخدم') }}">{{ r.user.name if r.user else '' }}<br><span class="sub ltr">{{ r.user_label or '' }}</span></td>
+<td data-label="{{ _('العملية') }}"><span class="badge {{ 'expired' if r.action in ('login_failed','lockout','doc_purge','folder_purge') }}">{{ action_label(r.action) }}</span></td>
+<td data-label="{{ _('العنصر') }}">{% if r.target_type=='document' %}<a href="{{ url_for('docs.document', doc_id=r.target_id) }}">#{{ r.target_id }}</a>{% elif r.target_id %}{{ r.target_type }} #{{ r.target_id }}{% endif %}</td>
+<td data-label="{{ _('التفاصيل') }}" class="small" style="max-width:340px;word-break:break-word">{{ r.details or '' }}</td>
+<td data-label="IP" class="small ltr">{{ r.ip or '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">{{ _("لا توجد سجلات.") }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{{ pager(page, per, total, args, 'admin.audit_log') }}
+{% endblock %}

@@ -1,0 +1,114 @@
+{% macro expiry_badge(doc, today) -%}
+  {%- set st = doc.expiry_state(today) -%}
+  {%- if st -%}
+    {%- set left = doc.days_left(today) -%}
+    <span class="badge {{ st }}">
+    {%- if st == 'expired' -%}{{ _("منتهي منذ {n} يوم", n=-left) }}
+    {%- elif left == 0 -%}{{ _("ينتهي اليوم") }}
+    {%- else -%}{{ _("متبقٍ {n} يوم", n=left) }}{%- endif -%}
+    </span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro ficon(v) -%}
+  {%- set e = v.ext if v else '' -%}
+  {%- set cls = 'pdf' if e=='pdf' else ('img' if e in ('png','jpg','jpeg','gif','webp','tif','tiff','bmp') else ('doc' if e in ('doc','docx','txt','ppt','pptx') else ('xls' if e in ('xls','xlsx','csv') else 'none'))) -%}
+  <span class="ficon {{ cls }}">{{ e or '—' }}</span>
+{%- endmacro %}
+
+{% macro doc_row(d, today, show_folder, show_company, snippet, child=false, in_context=false) %}
+    <tr class="{{ 'child-row' if child }}">
+      <td class="first">
+        <a class="doc-title" href="{{ url_for('docs.document', doc_id=d.id) }}">{% if child %}<span class="child-mark" aria-hidden="true">↳</span>{% endif %}{{ ficon(d.current) }}
+          <span>{% if child %}<span class="badge rel">{{ relation_label(d.relation_type) }}</span> {% endif %}<span data-hl>{{ d.title }}</span>{% if d.doc_number %}<br><span class="sub ltr" data-hl>{{ d.doc_number }}</span>{% endif %}
+          {% if d.parent and not in_context %}<br><span class="sub">{{ _("{r} لـ «{t}»", r=relation_label(d.relation_type), t=d.parent.title) }}</span>{% endif %}
+          {% if snippet %}{% set sn = snippet(d) %}{% if sn %}<div class="snip" data-hl>{{ sn }}</div>{% endif %}{% endif %}</span></a>
+      </td>
+      {% if show_company %}<td data-label="{{ _('الشركة') }}">{{ d.company.name(lang) }}</td>{% endif %}
+      {% if show_folder %}<td data-label="{{ _('المجلد') }}" class="muted">{{ d.folder.name if d.folder else _("الجذر") }}</td>{% endif %}
+      <td data-label="{{ _('التصنيف') }}">{{ d.category.name if d.category else '—' }}</td>
+      <td data-label="{{ _('الجهة') }}" data-hl>{{ d.party or '—' }}</td>
+      <td data-label="{{ _('تاريخ الإصدار') }}" class="nowrap">{{ d.issue_date|d or '—' }}</td>
+      <td data-label="{{ _('الانتهاء') }}" class="nowrap">{% if d.expiry_date %}{{ d.expiry_date|d }}<br>{{ expiry_badge(d, today) }}{% else %}—{% endif %}</td>
+    </tr>
+{% endmacro %}
+
+{% macro doc_table(docs, today, show_folder=false, show_company=false, snippet=none, kids=none) %}
+<div class="table-wrap">
+<table class="t responsive">
+  <thead><tr>
+    <th>{{ _("المستند") }}</th>
+    {% if show_company %}<th>{{ _("الشركة") }}</th>{% endif %}
+    {% if show_folder %}<th>{{ _("المجلد") }}</th>{% endif %}
+    <th>{{ _("التصنيف") }}</th><th>{{ _("الجهة") }}</th><th>{{ _("تاريخ الإصدار") }}</th><th>{{ _("الانتهاء") }}</th>
+  </tr></thead>
+  <tbody>
+  {% for d in docs %}
+    {{ doc_row(d, today, show_folder, show_company, snippet) }}
+    {% if kids %}{% for c in kids.get(d.id, []) %}{{ doc_row(c, today, show_folder, show_company, snippet, child=true, in_context=true) }}{% endfor %}{% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro pager(page, per, total, args, endpoint) %}
+  {% set pages = ((total + per - 1) // per) %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="{{ _('الصفحات') }}">
+    {% set a = args.to_dict() %}
+    {% if page > 1 %}{% set _x = a.update({'page': page-1}) %}<a class="btn sm" href="{{ url_for(endpoint, **a) }}">{{ _("السابق") }}</a>{% endif %}
+    <span class="muted small">{{ _("صفحة {p} من {n}", p=page, n=pages) }}</span>
+    {% if page < pages %}{% set _x = a.update({'page': page+1}) %}<a class="btn sm" href="{{ url_for(endpoint, **a) }}">{{ _("التالي") }}</a>{% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}
+
+{% macro hbars(items, label_none) %}
+  {% set mx = (items|map(attribute=1)|max) if items else 0 %}
+  {% if items %}
+  <div class="hbars">
+  {% for name, n in items %}
+    <div class="hbar" title="{{ name or label_none }}: {{ n }}">
+      <span class="lbl">{{ name or label_none }}</span>
+      <span class="track"><span class="fill" style="width: {{ (n / mx * 100)|round(1) if mx else 0 }}%"></span></span>
+      <span class="v">{{ n }}</span>
+    </div>
+  {% endfor %}
+  </div>
+  {% else %}<p class="muted small">{{ _("لا توجد بيانات بعد.") }}</p>{% endif %}
+{% endmacro %}
+
+{% macro columns(monthly) %}
+  {% set mx = monthly|map(attribute=1)|max %}
+  <div class="cols" role="img" aria-label="{{ _('المستندات المضافة شهرياً') }}">
+  {% for m, n in monthly %}
+    <div class="col" tabindex="0"><span class="tip">{{ m }}: {{ n }}</span>
+      <span class="bar" style="height: {{ (n / mx * 100)|round(1) if mx else 0 }}%"></span></div>
+  {% endfor %}
+  </div>
+  <div class="col-labels">{% for m, n in monthly %}<span>{{ m[5:] }}</span>{% endfor %}</div>
+  <details class="ext small"><summary>{{ _("عرض كجدول") }}</summary>
+    <table class="t"><tr><th>{{ _("الشهر") }}</th><th>{{ _("العدد") }}</th></tr>
+    {% for m, n in monthly %}<tr><td class="ltr">{{ m }}</td><td>{{ n }}</td></tr>{% endfor %}</table>
+  </details>
+{% endmacro %}
+
+{% macro custom_inputs(fields, values, prefix="cf") %}
+  {% for f in fields %}
+  {% set v = (values or {}).get(f.id|string, '') %}
+  <div class="field" {% if f.category_id %}data-cf-cat="{{ f.category_id }}"{% endif %}>
+    <label for="{{ prefix }}-{{ f.id }}">{{ f.label }}{% if f.required %} *{% endif %}</label>
+    {% if f.field_type == 'select' %}
+      <select id="{{ prefix }}-{{ f.id }}" name="cf_{{ f.id }}" {{ 'required' if f.required }}><option value="">—</option>
+        {% for c in f.choices() %}<option {{ 'selected' if c == v }}>{{ c }}</option>{% endfor %}</select>
+    {% elif f.field_type == 'date' %}
+      <input id="{{ prefix }}-{{ f.id }}" type="date" name="cf_{{ f.id }}" value="{{ v }}" {{ 'required' if f.required }}>
+    {% elif f.field_type == 'number' %}
+      <input id="{{ prefix }}-{{ f.id }}" type="text" inputmode="decimal" class="ltr" name="cf_{{ f.id }}" value="{{ v }}" {{ 'required' if f.required }}>
+    {% else %}
+      <input id="{{ prefix }}-{{ f.id }}" type="text" name="cf_{{ f.id }}" maxlength="1000" value="{{ v }}" {{ 'required' if f.required }}>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% endmacro %}

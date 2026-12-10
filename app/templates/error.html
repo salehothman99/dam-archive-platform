@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% set titles = {400: _("طلب غير صالح"), 403: _("لا تملك صلاحية الوصول"), 404: _("الصفحة غير موجودة"), 413: _("حجم الملف كبير جداً"), 429: _("طلبات كثيرة"), 500: _("حدث خطأ غير متوقع")} %}
+{% block title %}{{ titles.get(code, code) }}{% endblock %}
+{% block content %}
+<div class="card empty"><svg class="i"><use href="#i-alert"/></svg><h1>{{ titles.get(code, code) }}</h1>
+<p>{{ message or '' }}</p><a class="btn" href="{{ url_for('main.dashboard') }}">{{ _("العودة للرئيسية") }}</a></div>
+{% endblock %}
+{% block public %}
+<div class="login-form" style="min-height:100vh"><div class="card empty"><h1>{{ titles.get(code, code) }}</h1><p>{{ message or '' }}</p>
+<a class="btn" href="{{ url_for('auth.login') }}">{{ _("تسجيل الدخول") }}</a></div></div>
+{% endblock %}

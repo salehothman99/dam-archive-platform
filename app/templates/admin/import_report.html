@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _("تقرير الاستيراد") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("تقرير الاستيراد") }}</h1><p class="muted">{{ job.source_name }} · <span class="ltr">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</span></p></div>
+<div class="actions"><a class="btn" href="{{ url_for('admin.import_report_csv', job_id=job.id) }}"><svg class="i"><use href="#i-download"/></svg>{{ _("تنزيل التقرير CSV") }}</a>
+<a class="btn" href="{{ url_for('admin.import_page') }}">{{ _("استيراد جديد") }}</a></div></div>
+<div class="grid g-3" style="margin-bottom:16px">
+  <div class="card stat"><div class="label">{{ _("إجمالي الصفوف") }}</div><div class="value">{{ job.total }}</div></div>
+  <div class="card stat"><div class="label">{{ _("نجح") }}</div><div class="value" style="color:var(--success)">{{ job.succeeded }}</div></div>
+  <div class="card stat bad"><div class="label">{{ _("فشل") }}</div><div class="value">{{ job.failed }}</div></div>
+</div>
+{% set failed = rows|selectattr('status', 'equalto', 'failed')|list %}
+{% if failed %}
+<div class="card" style="margin-bottom:16px"><div class="card-h"><h2>{{ _("الصفوف الفاشلة") }}</h2></div><div class="table-wrap"><table class="t responsive">
+<thead><tr><th>{{ _("الصف") }}</th><th>{{ _("العنوان") }}</th><th>{{ _("الملف") }}</th><th>{{ _("السبب") }}</th></tr></thead><tbody>
+{% for r in failed %}<tr><td class="first">{{ r.row }}</td><td data-label="{{ _('العنوان') }}">{{ r.title }}</td><td data-label="{{ _('الملف') }}" class="ltr small">{{ r.file_name }}</td><td data-label="{{ _('السبب') }}" style="color:var(--danger)">{{ r.message }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+<details class="card card-b ext"><summary>{{ _("الصفوف الناجحة ({n})", n=job.succeeded) }}</summary>
+<div class="table-wrap"><table class="t"><thead><tr><th>{{ _("الصف") }}</th><th>{{ _("العنوان") }}</th><th>{{ _("الملف") }}</th></tr></thead><tbody>
+{% for r in rows if r.status == 'success' %}<tr><td>{{ r.row }}</td><td><a href="{{ url_for('docs.document', doc_id=r.document_id) }}">{{ r.title }}</a></td><td class="ltr small">{{ r.file_name }}</td></tr>{% endfor %}
+</tbody></table></div></details>
+{% endblock %}

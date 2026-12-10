@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import pager with context %}
+{% block title %}{{ _("نشاط الإدارة") }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{{ url_for('docs.browse') }}">{{ _("الأرشيف") }}</a>{% for c in crumbs %}<span class="sep">/</span><a href="{{ url_for('docs.browse', folder_id=c.id) }}">{{ c.name }}</a>{% endfor %}</nav>
+<div class="page-head"><div><h1>{{ _("نشاط «{n}»", n=folder.name) }}</h1><p class="muted">{{ _("كل العمليات على مستندات هذا المجلد ومجلداته الفرعية.") }}</p></div></div>
+<div class="card"><div class="table-wrap"><table class="t responsive">
+<thead><tr><th>{{ _("الوقت (UTC)") }}</th><th>{{ _("المستخدم") }}</th><th>{{ _("العملية") }}</th><th>{{ _("العنصر") }}</th><th>{{ _("التفاصيل") }}</th></tr></thead><tbody>
+{% for r in rows %}
+<tr><td class="first nowrap ltr small">{{ r.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+<td data-label="{{ _('المستخدم') }}">{{ r.user.name if r.user else (r.user_label or '') }}</td>
+<td data-label="{{ _('العملية') }}"><span class="badge">{{ action_label(r.action) }}</span></td>
+<td data-label="{{ _('العنصر') }}">{% if r.target_type=='document' %}<a href="{{ url_for('docs.document', doc_id=r.target_id) }}">#{{ r.target_id }}</a>{% else %}{{ r.target_type }} #{{ r.target_id }}{% endif %}</td>
+<td data-label="{{ _('التفاصيل') }}" class="small" style="max-width:360px;word-break:break-word">{{ r.details or '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">{{ _("لا توجد سجلات.") }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{{ pager(page, per, total, args, 'docs.department_activity') }}
+{% endblock %}

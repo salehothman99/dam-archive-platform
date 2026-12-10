@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import expiry_badge, hbars, columns with context %}
+{% block title %}{{ _("لوحة المجموعة") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ parent.name(lang) if parent else group_name }}</h1><p class="muted">{{ _("رؤية موحدة للشركة الأم وشركاتها التابعة") if parent else _("رؤية موحدة لجميع شركات المجموعة") }}</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('main.search', scope='all') }}"><svg class="i"><use href="#i-search"/></svg>{{ _("بحث في كل الشركات") }}</a></div></div>
+{% if overall %}
+<div class="grid g-4">
+  <div class="card stat"><div class="label">{{ _("الشركات") }}</div><div class="value">{{ per|length }}</div></div>
+  <div class="card stat"><div class="label">{{ _("إجمالي المستندات") }}</div><div class="value">{{ overall.total }}</div><div class="hint">{{ overall.size|size }}</div></div>
+  <div class="card stat warn"><div class="label">{{ _("تنتهي خلال 30 يوماً") }}</div><div class="value">{{ overall.soon }}</div></div>
+  <div class="card stat bad"><div class="label">{{ _("منتهية الصلاحية") }}</div><div class="value">{{ overall.expired }}</div></div>
+</div>
+<div class="card" style="margin-top:16px">
+  <div class="card-h"><h2>{{ _("مقارنة الشركات") }}</h2></div>
+  <div class="table-wrap"><table class="t responsive">
+    <thead><tr><th>{{ _("الشركة") }}</th><th>{{ _("المستندات") }}</th><th>{{ _("المساحة") }}</th><th>{{ _("أضيفت هذا الشهر") }}</th><th>{{ _("تنتهي خلال 30 يوماً") }}</th><th>{{ _("منتهية") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for c, s in per %}
+      <tr><td class="first">{% if c.parent_id %}<span class="sub">↳ </span>{% endif %}<strong>{{ c.name(lang) }}</strong> <span class="sub ltr">{{ c.code }}</span>{% if not c.active %} <span class="badge">{{ _("معطلة") }}</span>{% endif %}</td>
+      <td data-label="{{ _('المستندات') }}">{{ s.total }}</td><td data-label="{{ _('المساحة') }}">{{ s.size|size }}</td>
+      <td data-label="{{ _('أضيفت هذا الشهر') }}">{{ s.added_month }}</td>
+      <td data-label="{{ _('تنتهي خلال 30 يوماً') }}">{% if s.soon %}<span class="badge soon">{{ s.soon }}</span>{% else %}0{% endif %}</td>
+      <td data-label="{{ _('منتهية') }}">{% if s.expired %}<span class="badge expired">{{ s.expired }}</span>{% else %}0{% endif %}</td>
+      <td><form method="post" action="{{ url_for('main.switch_company', cid=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm" type="submit">{{ _("فتح") }}</button></form></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+<div class="grid g-2" style="margin-top:16px">
+  <div class="card"><div class="card-h"><h2>{{ _("المستندات حسب الشركة") }}</h2></div><div class="card-b">
+    {% set items = [] %}{% for c, s in per %}{% set _x = items.append((c.name(lang), s.total)) %}{% endfor %}{{ hbars(items, '') }}</div></div>
+  <div class="card"><div class="card-h"><h2>{{ _("المستندات المضافة شهرياً") }}</h2><span class="small muted">{{ _("كل الشركات") }}</span></div><div class="card-b">{{ columns(overall.monthly) }}</div></div>
+</div>
+<div class="card" style="margin-top:16px">
+  <div class="card-h"><h2>{{ _("تنتهي خلال 30 يوماً في كل الشركات") }}</h2></div>
+  <div class="table-wrap"><table class="t responsive"><thead><tr><th>{{ _("المستند") }}</th><th>{{ _("الشركة") }}</th><th>{{ _("تاريخ الانتهاء") }}</th><th></th></tr></thead><tbody>
+  {% for d in expiring %}<tr><td class="first"><a href="{{ url_for('docs.document', doc_id=d.id) }}">{{ d.title }}</a></td><td data-label="{{ _('الشركة') }}">{{ d.company.name(lang) }}</td><td data-label="{{ _('تاريخ الانتهاء') }}" class="nowrap">{{ d.expiry_date|d }}</td><td>{{ expiry_badge(d, today) }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">{{ _("لا توجد مستندات تقترب من الانتهاء.") }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% else %}
+<div class="card empty"><p>{{ _("لا توجد شركات بعد.") }}</p><a class="btn primary" href="{{ url_for('admin.companies') }}">{{ _("إضافة شركة") }}</a></div>
+{% endif %}
+{% endblock %}

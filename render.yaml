@@ -1,0 +1,52 @@
+# Render Blueprint: one free Docker web service. Database + files live on Supabase.
+services:
+  - type: web
+    name: dam-archive
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerCommand: sh scripts/start-single.sh
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      # ---- from Supabase (you paste these in Render) ----
+      - key: DATABASE_URL          # Supabase > Connect > Session pooler URI
+        sync: false
+      - key: SUPABASE_URL          # https://<project-ref>.supabase.co
+        sync: false
+      - key: SUPABASE_SECRET_KEY   # Supabase > Project Settings > API Keys > secret key
+        sync: false
+      - key: ADMIN_EMAIL           # first group admin, created once
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # ---- generated / fixed ----
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: SUPABASE_BUCKET
+        value: archive
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: WEB_WORKERS
+        value: "1"
+      - key: WEB_THREADS
+        value: "4"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: MAX_FILE_MB
+        value: "50"
+      - key: MAX_UPLOAD_MB
+        value: "100"
+      - key: OCR_MAX_PAGES
+        value: "10"
+      - key: BACKUP_KEEP
+        value: "0"
+      - key: DEFAULT_LANG
+        value: ar
+      - key: SEED_DEMO
+        value: "1"

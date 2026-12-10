@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import custom_inputs with context %}
+{% block title %}{{ _("تعديل البيانات") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("تعديل بيانات المستند") }}</h1><p class="muted">{{ doc.title }}</p></div></div>
+<form class="card card-b" method="post" style="max-width:860px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <div class="field full"><label for="title">{{ _("العنوان") }} *</label><input id="title" type="text" name="title" required maxlength="300" value="{{ doc.title }}"></div>
+    <div class="field"><label for="doc_number">{{ _("رقم المستند") }}</label><input id="doc_number" type="text" name="doc_number" maxlength="100" value="{{ doc.doc_number or '' }}"></div>
+    <div class="field"><label for="party">{{ _("الجهة") }}</label><input id="party" type="text" name="party" maxlength="200" value="{{ doc.party or '' }}"></div>
+    <div class="field"><label for="category_id">{{ _("التصنيف") }}</label><select id="category_id" name="category_id"><option value="">—</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id==doc.category_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    {% if doc.parent %}
+    <div class="field"><label>{{ _("المجلد") }}</label><div class="muted small" style="padding-top:8px">{{ _("يُحفظ مع المستند الأصلي في مجلده.") }}</div></div>
+    {% else %}
+    <div class="field"><label for="folder_id">{{ _("المجلد") }}</label><select id="folder_id" name="folder_id">
+      {% if root_ok or doc.folder_id is none %}<option value="">{{ _("الجذر") }}</option>{% endif %}
+      {% for fid, name in folders %}<option value="{{ fid }}" {{ 'selected' if fid==doc.folder_id }}>{{ name }}</option>{% endfor %}</select>
+      {% if has_children %}<div class="help">{{ _("تنتقل الملاحق وأوامر التغيير مع المستند.") }}</div>{% endif %}</div>
+    {% endif %}
+    <div class="field"><label for="issue_date">{{ _("تاريخ الإصدار") }}</label><input id="issue_date" type="date" name="issue_date" value="{{ doc.issue_date|d }}"></div>
+    <div class="field"><label for="expiry_date">{{ _("تاريخ الانتهاء") }}</label><input id="expiry_date" type="date" name="expiry_date" value="{{ doc.expiry_date|d }}">
+      <div class="help">{{ _("يُستخدم لإرسال التنبيهات قبل الانتهاء.") }}</div></div>
+    {{ custom_inputs(fields, doc.extra) }}
+    <div class="field full"><label for="tags">{{ _("الوسوم") }}</label><input id="tags" type="text" name="tags" value="{{ doc.tags or '' }}" placeholder="{{ _('مفصولة بفواصل') }}"></div>
+    <fieldset class="field full" style="border:1px solid var(--border);border-radius:10px;padding:10px 14px">
+      <legend class="small" style="padding:0 6px">{{ _("الارتباط بمستند أصلي") }}</legend>
+      {% if has_children %}
+        <p class="muted small" style="margin:0">{{ _("هذا مستند أصلي مرتبط به {n} من الملاحق أو أوامر التغيير.", n=doc.children|selectattr('deleted_at', 'none')|list|length) }}</p>
+      {% else %}
+      <div class="form-grid">
+        <div class="field"><label for="parent_ref">{{ _("المستند الأصلي") }}</label>
+          <input id="parent_ref" type="text" name="parent_ref" class="ltr" value="{{ ('#' ~ doc.parent_id) if doc.parent_id else '' }}" placeholder="{{ _('رقم العقد الأصلي أو #المعرّف') }}">
+          <div class="help">{% if doc.parent %}{{ _("مرتبط حالياً بـ «{t}». امسح الحقل لفك الارتباط.", t=doc.parent.title) }}{% else %}{{ _("اتركه فارغاً إن لم يكن ملحقاً لمستند آخر.") }}{% endif %}</div></div>
+        <div class="field"><label for="relation_type">{{ _("نوع الارتباط") }}</label><select id="relation_type" name="relation_type">
+          {% for r in relations %}<option value="{{ r }}" {{ 'selected' if r == (doc.relation_type or 'addendum') }}>{{ relation_label(r) }}</option>{% endfor %}</select></div>
+      </div>
+      {% endif %}
+    </fieldset>
+    <div class="field full"><label for="notes">{{ _("ملاحظات") }}</label><textarea id="notes" name="notes" maxlength="5000">{{ doc.notes or '' }}</textarea></div>
+  </div>
+  <div class="btn-row"><button class="btn primary" type="submit">{{ _("حفظ") }}</button><a class="btn" href="{{ url_for('docs.document', doc_id=doc.id) }}">{{ _("إلغاء") }}</a></div>
+</form>
+{% endblock %}

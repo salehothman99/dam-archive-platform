@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ _("سلة المحذوفات") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("سلة المحذوفات") }}</h1>
+<p class="muted">{{ _("تُحذف العناصر نهائياً تلقائياً بعد {n} يوماً.", n=retention) }}{% if not is_admin %} {{ _("تظهر هنا العناصر التي حذفتها أنت فقط.") }}{% endif %}</p></div></div>
+{% if not docs and not folders %}
+<div class="card empty"><svg class="i"><use href="#i-trash"/></svg><p>{{ _("سلة المحذوفات فارغة.") }}</p></div>
+{% else %}
+<div class="card"><div class="table-wrap"><table class="t responsive">
+<thead><tr><th>{{ _("العنصر") }}</th><th>{{ _("النوع") }}</th><th>{{ _("تاريخ الحذف") }}</th><th></th></tr></thead><tbody>
+{% for f in folders %}
+<tr><td class="first"><span class="doc-title"><span class="ficon" style="background:#c98a0b"><svg class="i"><use href="#i-folder"/></svg></span>{{ f.name }}</span></td>
+<td data-label="{{ _('النوع') }}">{{ _("مجلد") }}</td><td data-label="{{ _('تاريخ الحذف') }}" class="nowrap ltr">{{ f.deleted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td><div class="btn-row">
+  <form method="post" action="{{ url_for('docs.trash_restore_folder', folder_id=f.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm" type="submit"><svg class="i"><use href="#i-restore"/></svg>{{ _("استعادة") }}</button></form>
+  {% if is_admin %}<form method="post" action="{{ url_for('docs.trash_purge_folder', folder_id=f.id) }}" data-confirm="{{ _('حذف المجلد وكل ما فيه نهائياً؟ لا يمكن التراجع.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm danger" type="submit">{{ _("حذف نهائي") }}</button></form>{% endif %}
+</div></td></tr>
+{% endfor %}
+{% for d in docs %}
+<tr><td class="first"><span class="doc-title"><span class="ficon none">{{ d.current.ext if d.current else '—' }}</span><span>{{ d.title }}{% if d.doc_number %}<br><span class="sub ltr">{{ d.doc_number }}</span>{% endif %}</span></span></td>
+<td data-label="{{ _('النوع') }}">{{ _("مستند") }}</td><td data-label="{{ _('تاريخ الحذف') }}" class="nowrap ltr">{{ d.deleted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td><div class="btn-row">
+  <form method="post" action="{{ url_for('docs.trash_restore_doc', doc_id=d.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm" type="submit"><svg class="i"><use href="#i-restore"/></svg>{{ _("استعادة") }}</button></form>
+  {% if is_admin %}<form method="post" action="{{ url_for('docs.trash_purge_doc', doc_id=d.id) }}" data-confirm="{{ _('حذف المستند وكل إصداراته نهائياً؟ لا يمكن التراجع.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm danger" type="submit">{{ _("حذف نهائي") }}</button></form>{% endif %}
+</div></td></tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+{% endblock %}

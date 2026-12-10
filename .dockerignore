@@ -1,0 +1,9 @@
+.env
+instance
+storage
+backups
+tests
+__pycache__
+*.pyc
+.pytest_cache
+demo

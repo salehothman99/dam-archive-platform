@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ _("المستخدمون") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("المستخدمون") }}</h1><p class="muted">{{ company.name(lang) if not show_all else _("كل الشركات") }}</p></div>
+<div class="actions">
+  {% if current_user.is_group_admin %}<a class="btn" href="{{ url_for('admin.users', all='0' if show_all else '1') }}">{{ _("الشركة الحالية فقط") if show_all else _("عرض كل الشركات") }}</a>{% endif %}
+  <a class="btn primary" href="{{ url_for('admin.user_edit') }}"><svg class="i"><use href="#i-plus"/></svg>{{ _("إضافة مستخدم") }}</a></div></div>
+<div class="card"><div class="table-wrap"><table class="t responsive">
+<thead><tr><th>{{ _("الاسم") }}</th><th>{{ _("البريد الإلكتروني") }}</th><th>{{ _("الدور") }}</th><th>{{ _("الشركة") }}</th><th>{{ _("الحالة") }}</th><th>{{ _("آخر دخول") }}</th><th></th></tr></thead><tbody>
+{% for u in users %}
+<tr><td class="first"><strong>{{ u.name }}</strong>{% if u.receive_alerts %} <svg class="i" style="width:14px;height:14px;vertical-align:-2px" aria-label="{{ _('يستقبل التنبيهات') }}"><use href="#i-bell"/></svg>{% endif %}</td>
+<td data-label="{{ _('البريد الإلكتروني') }}" class="ltr">{{ u.email }}</td>
+<td data-label="{{ _('الدور') }}">{{ role_label(u.role) }}</td>
+<td data-label="{{ _('الشركة') }}">{{ u.company.name(lang) if u.company else _("كل الشركات") }}</td>
+<td data-label="{{ _('الحالة') }}">{% if u.is_locked %}<span class="badge expired">{{ _("مقفل مؤقتاً") }}</span>{% elif u.active %}<span class="badge valid">{{ _("نشط") }}</span>{% else %}<span class="badge">{{ _("معطّل") }}</span>{% endif %}</td>
+<td data-label="{{ _('آخر دخول') }}" class="nowrap small ltr">{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else '—' }}</td>
+<td><div class="btn-row"><a class="btn sm" href="{{ url_for('admin.user_edit', uid=u.id) }}">{{ _("تعديل") }}</a>
+{% if u.is_locked %}<form method="post" action="{{ url_for('admin.user_unlock', uid=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm" type="submit">{{ _("فك القفل") }}</button></form>{% endif %}</div></td></tr>
+{% endfor %}
+</tbody></table></div></div>
+<div class="card card-b" style="margin-top:16px"><h3>{{ _("الأدوار") }}</h3>
+<ul class="small muted">
+<li><strong>{{ _("مدير المجموعة") }}</strong>: {{ _("كل الشركات، والإعدادات، والنسخ الاحتياطي.") }}</li>
+<li><strong>{{ _("مدير شركة") }}</strong>: {{ _("كل أرشيف شركته، والمستخدمون، والصلاحيات، والاستيراد، والحذف النهائي.") }}</li>
+<li><strong>{{ _("محرر") }}</strong>: {{ _("رفع وتعديل وحذف المستندات وإنشاء المجلدات.") }}</li>
+<li><strong>{{ _("مشاهد") }}</strong>: {{ _("الاطلاع والتنزيل فقط.") }}</li>
+<li>{{ _("يمكن تقييد أو توسيع صلاحية المحرر والمشاهد لكل مجلد من زر «الصلاحيات» داخل المجلد.") }}</li></ul></div>
+{% endblock %}

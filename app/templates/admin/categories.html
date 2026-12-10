@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _("التصنيفات") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("التصنيفات") }}</h1><p class="muted">{{ company.name(lang) }}</p></div></div>
+<div class="grid g-2">
+<div class="card"><div class="table-wrap"><table class="t">
+<thead><tr><th>{{ _("التصنيف") }}</th><th>{{ _("المستندات") }}</th><th>{{ _("له تاريخ انتهاء") }}</th><th></th></tr></thead><tbody>
+{% for c in cats %}
+<tr><td><form method="post" class="btn-row" id="cf{{ c.id }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ c.id }}">
+  <input type="text" name="name" value="{{ c.name }}" required aria-label="{{ _('التصنيف') }}" style="max-width:220px"></form></td>
+<td>{{ counts.get(c.id, 0) }}</td>
+<td><input type="checkbox" name="has_expiry" value="1" form="cf{{ c.id }}" {{ 'checked' if c.has_expiry }} aria-label="{{ _('له تاريخ انتهاء') }}"></td>
+<td><div class="btn-row"><button class="btn sm" form="cf{{ c.id }}" type="submit">{{ _("حفظ") }}</button>
+<form method="post" data-confirm="{{ _('حذف التصنيف؟ ستبقى مستنداته بدون تصنيف.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ c.id }}"><input type="hidden" name="action" value="delete"><button class="btn sm danger" type="submit">{{ _("حذف") }}</button></form></div></td></tr>
+{% else %}<tr><td colspan="4" class="muted">{{ _("لا توجد تصنيفات.") }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card"><div class="card-h"><h2>{{ _("تصنيف جديد") }}</h2></div><div class="card-b">
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="field"><label for="cn">{{ _("الاسم") }}</label><input id="cn" type="text" name="name" required maxlength="150"></div>
+<label class="check field"><input type="checkbox" name="has_expiry" value="1">{{ _("مستندات هذا التصنيف لها تاريخ انتهاء عادةً") }}</label>
+<button class="btn primary" type="submit">{{ _("إضافة") }}</button></form></div></div>
+</div>
+{% endblock %}

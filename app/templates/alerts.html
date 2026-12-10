@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import doc_table with context %}
+{% block title %}{{ _("تنبيهات الانتهاء") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("تنبيهات الانتهاء") }}</h1><p class="muted">{{ _("المستندات المنتهية والتي تقترب من الانتهاء. تُرسل تنبيهات البريد تلقائياً قبل {d} يوماً.", d=company.alert_days.replace(',', '، ')) }}</p></div>
+  <div class="actions">
+    {% for s, l in [('30', _("30 يوماً")), ('90', _("90 يوماً")), ('365', _("سنة"))] %}
+      <a class="btn sm {{ 'primary' if scope==s }}" href="{{ url_for('main.alerts', scope=s) }}">{{ l }}</a>
+    {% endfor %}
+    <a class="btn sm" href="{{ url_for('main.export_csv', expiry='has', sort='expiry') }}"><svg class="i"><use href="#i-download"/></svg>CSV</a>
+  </div>
+</div>
+<div class="card">
+  {% if docs %}{{ doc_table(docs, today, show_folder=true) }}
+  {% else %}<div class="empty"><svg class="i"><use href="#i-bell"/></svg><p>{{ _("لا توجد مستندات تنتهي خلال هذه المدة.") }}</p></div>{% endif %}
+</div>
+{% endblock %}

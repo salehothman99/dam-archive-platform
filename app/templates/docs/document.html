@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import expiry_badge, custom_inputs, ficon with context %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{{ url_for('docs.browse') }}">{{ _("الأرشيف") }}</a>
+  {% for c in crumbs %}<span class="sep">/</span><a href="{{ url_for('docs.browse', folder_id=c.id) }}">{{ c.name }}</a>{% endfor %}</nav>
+<div class="page-head">
+  <div><h1>{{ doc.title }}</h1>
+    <p class="muted small">{% if doc.doc_number %}<span class="ltr">{{ doc.doc_number }}</span> · {% endif %}{{ _("أضيف في {d}", d=Markup('<span class="ltr">%s</span>') % doc.created_at.strftime('%Y-%m-%d'))|safe }}{% if doc.creator %} · {{ doc.creator.name }}{% endif %} {{ expiry_badge(doc, today) }}</p></div>
+  <div class="actions">
+    {% if shown %}<a class="btn primary" href="{{ url_for('docs.file', vid=shown.id, mode='download') }}"><svg class="i"><use href="#i-download"/></svg>{{ _("تنزيل") }}</a>{% endif %}
+    {% if can_edit %}
+      <a class="btn" href="{{ url_for('docs.document_edit', doc_id=doc.id) }}"><svg class="i"><use href="#i-edit"/></svg>{{ _("تعديل البيانات") }}</a>
+      <button class="btn" type="button" data-dialog="dlg-version"><svg class="i"><use href="#i-upload"/></svg>{{ _("إصدار جديد") }}</button>
+      <form method="post" action="{{ url_for('docs.document_delete', doc_id=doc.id) }}" data-confirm="{{ _('نقل المستند إلى سلة المحذوفات؟') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit"><svg class="i"><use href="#i-trash"/></svg>{{ _("حذف") }}</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if parent %}
+<div class="flash info parent-box"><svg class="i"><use href="#i-file"/></svg>
+  {{ _("هذا المستند {r} لـ", r=relation_label(doc.relation_type)) }}
+  <a href="{{ url_for('docs.document', doc_id=parent.id) }}"><strong>{{ parent.title }}</strong></a>{% if parent.doc_number %} <span class="ltr muted">({{ parent.doc_number }})</span>{% endif %}</div>
+{% endif %}
+<div class="doc-layout">
+  <div>
+    {% if shown and not shown.is_current %}<div class="flash warning">{{ _("تعرض الآن الإصدار {n} وهو ليس الإصدار الحالي.", n=shown.version_no) }} <a href="{{ url_for('docs.document', doc_id=doc.id) }}">{{ _("عرض الحالي") }}</a></div>{% endif %}
+    <div class="preview">
+      {% if shown and previewable %}
+        {% if shown.ext == 'pdf' %}<iframe src="{{ url_for('docs.file', vid=shown.id, mode='inline') }}" title="{{ _('معاينة') }}"></iframe>
+        {% else %}<img src="{{ url_for('docs.file', vid=shown.id, mode='inline') }}" alt="{{ doc.title }}">{% endif %}
+      {% elif shown %}
+        <div class="np"><svg class="i" style="width:48px;height:48px"><use href="#i-file"/></svg><p>{{ _("لا تتوفر معاينة لهذا النوع من الملفات.") }}</p>
+          <a class="btn" href="{{ url_for('docs.file', vid=shown.id, mode='download') }}">{{ _("تنزيل الملف") }}</a></div>
+      {% else %}<div class="np">{{ _("لا يوجد ملف مرفق بهذا المستند.") }}</div>{% endif %}
+    </div>
+    {% if shown and shown.text %}
+    <details class="ext card card-b" style="margin-top:12px"><summary>{{ _("النص المستخرج من الملف") }}{% if shown.text_status=='ocr' %} (OCR){% endif %}</summary><pre>{{ shown.text[:20000] }}</pre></details>
+    {% elif shown and shown.text_status == 'pending' %}
+    <p class="small muted" style="margin-top:8px"><svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-clock"/></svg> {{ _("جارٍ استخراج النص (OCR) ليصبح المحتوى قابلاً للبحث.") }}</p>
+    {% endif %}
+    {% if not doc.parent_id and (children or can_edit) %}
+    <div class="card" style="margin-top:12px" id="attachments"><div class="card-h"><h2>{{ _("الملاحق وأوامر التغيير") }}</h2>
+      <span class="badge">{{ children|length }}</span>
+      {% if can_edit %}<button class="btn sm primary" type="button" data-dialog="dlg-attach" style="margin-inline-start:auto"><svg class="i"><use href="#i-plus"/></svg>{{ _("إضافة ملحق") }}</button>{% endif %}</div>
+      <div class="card-b att-list" style="padding-top:4px">
+      {% for c in children %}
+        <div class="att-item">{{ ficon(c.current) }}
+          <div class="grow"><span class="badge rel">{{ relation_label(c.relation_type) }}</span>
+            <a href="{{ url_for('docs.document', doc_id=c.id) }}"><strong>{{ c.title }}</strong></a><br>
+            <span class="sub">{% if c.doc_number %}<span class="ltr">{{ c.doc_number }}</span> · {% endif %}{{ c.issue_date|d or c.created_at.strftime('%Y-%m-%d') }}</span> {{ expiry_badge(c, today) }}</div>
+          {% if c.current %}<a class="btn ghost sm" href="{{ url_for('docs.file', vid=c.current.id, mode='download') }}" title="{{ _('تنزيل') }}" aria-label="{{ _('تنزيل') }}"><svg class="i"><use href="#i-download"/></svg></a>{% endif %}
+        </div>
+      {% else %}<p class="muted small">{{ _("لا توجد ملاحق أو أوامر تغيير مرتبطة بهذا المستند بعد.") }}</p>{% endfor %}
+      </div></div>
+    {% endif %}
+  </div>
+  <aside class="grid">
+    <div class="card meta"><div class="card-h"><h2>{{ _("البيانات الوصفية") }}</h2></div><div class="card-b"><dl>
+      <dt>{{ _("رقم المستند") }}</dt><dd class="ltr">{{ doc.doc_number or '—' }}</dd>
+      <dt>{{ _("التصنيف") }}</dt><dd>{{ doc.category.name if doc.category else '—' }}</dd>
+      <dt>{{ _("الجهة") }}</dt><dd>{{ doc.party or '—' }}</dd>
+      <dt>{{ _("تاريخ الإصدار") }}</dt><dd>{{ doc.issue_date|d or '—' }}</dd>
+      <dt>{{ _("تاريخ الانتهاء") }}</dt><dd>{{ doc.expiry_date|d or '—' }}</dd>
+      {% for f, v in extra_rows %}<dt>{{ f.label }}</dt><dd{% if f.field_type in ('number', 'date') %} class="ltr"{% endif %}>{{ v }}</dd>{% endfor %}
+      <dt>{{ _("المجلد") }}</dt><dd>{{ doc.folder.name if doc.folder else _("الجذر") }}</dd>
+      <dt>{{ _("الوسوم") }}</dt><dd>{% for t in doc.tag_list() %}<a class="tag" href="{{ url_for('main.search', tag=t) }}">{{ t }}</a>{% else %}—{% endfor %}</dd>
+      {% if doc.notes %}<dt>{{ _("ملاحظات") }}</dt><dd>{{ doc.notes }}</dd>{% endif %}
+    </dl></div></div>
+    <div class="card"><div class="card-h"><h2>{{ _("الإصدارات") }}</h2><span class="badge">{{ doc.versions|length }}</span></div>
+      <div class="card-b vlist" style="padding-top:4px">
+      {% for v in doc.versions %}
+        <div class="vi {{ 'cur' if v.is_current }}">
+          <span class="badge {{ 'valid' if v.is_current }}">v{{ v.version_no }}</span>
+          <div class="grow"><a href="{{ url_for('docs.document', doc_id=doc.id, v=v.id) }}" title="{{ v.original_name }}">{{ v.original_name|truncate(34, true) }}</a><br>
+            <span class="sub">{{ v.created_at.strftime('%Y-%m-%d') }} · {{ v.size|size }}{% if v.uploader %} · {{ v.uploader.name }}{% endif %}{% if v.note %} · {{ v.note }}{% endif %}</span></div>
+          <a class="btn ghost sm" href="{{ url_for('docs.file', vid=v.id, mode='download') }}" title="{{ _('تنزيل') }}" aria-label="{{ _('تنزيل') }}"><svg class="i"><use href="#i-download"/></svg></a>
+          {% if can_edit and not v.is_current %}
+          <form method="post" action="{{ url_for('docs.version_restore', doc_id=doc.id, vid=v.id) }}" data-confirm="{{ _('جعل الإصدار {n} هو الإصدار الحالي؟', n=v.version_no) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn ghost sm" type="submit" title="{{ _('استعادة هذا الإصدار') }}" aria-label="{{ _('استعادة هذا الإصدار') }}"><svg class="i"><use href="#i-restore"/></svg></button></form>
+          {% endif %}
+        </div>
+      {% endfor %}
+      </div></div>
+  </aside>
+</div>
+{% if can_edit %}
+<dialog id="dlg-version"><form method="post" enctype="multipart/form-data" action="{{ url_for('docs.version_add', doc_id=doc.id) }}">
+  <div class="dh">{{ _("رفع إصدار جديد") }}</div>
+  <div class="db"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="vfile">{{ _("الملف") }}</label><input id="vfile" type="file" name="file" required></div>
+    <div class="field"><label for="vnote">{{ _("ملاحظة الإصدار") }}</label><input id="vnote" type="text" name="note" maxlength="300" placeholder="{{ _('مثال: بعد التجديد') }}"></div></div>
+  <div class="df"><button class="btn" type="button" data-close>{{ _("إلغاء") }}</button><button class="btn primary" type="submit">{{ _("رفع") }}</button></div>
+</form></dialog>
+{% if not doc.parent_id %}
+<dialog id="dlg-attach" style="max-width:720px"><form method="post" enctype="multipart/form-data" action="{{ url_for('docs.attachment_add', doc_id=doc.id) }}">
+  <div class="dh">{{ _("إضافة ملحق أو أمر تغيير إلى «{t}»", t=doc.title) }}</div>
+  <div class="db"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="a-rel">{{ _("نوع الارتباط") }}</label><select id="a-rel" name="relation_type">
+        <option value="addendum">{{ relation_label('addendum') }}</option><option value="change_order">{{ relation_label('change_order') }}</option><option value="related">{{ relation_label('related') }}</option></select></div>
+      <div class="field"><label for="a-file">{{ _("الملف") }} *</label><input id="a-file" type="file" name="file" required></div>
+      <div class="field full"><label for="a-title">{{ _("العنوان") }}</label><input id="a-title" type="text" name="title" maxlength="300" placeholder="{{ _('مثال: ملحق رقم 1 — تمديد المدة') }}"></div>
+      <div class="field"><label for="a-num">{{ _("رقم المستند") }}</label><input id="a-num" type="text" name="doc_number" maxlength="100"></div>
+      <div class="field"><label for="a-cat">{{ _("التصنيف") }}</label><select id="a-cat" name="category_id"><option value="">—</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id == doc.category_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="a-issue">{{ _("تاريخ الإصدار") }}</label><input id="a-issue" type="date" name="issue_date"></div>
+      <div class="field"><label for="a-exp">{{ _("تاريخ الانتهاء") }}</label><input id="a-exp" type="date" name="expiry_date"></div>
+      <input type="hidden" name="party" value="{{ doc.party or '' }}">
+      {{ custom_inputs(fields, {}, "a-cf") }}
+      <div class="field full"><label for="a-notes">{{ _("ملاحظات") }}</label><textarea id="a-notes" name="notes" maxlength="5000" rows="2"></textarea></div>
+    </div></div>
+  <div class="df"><button class="btn" type="button" data-close>{{ _("إلغاء") }}</button><button class="btn primary" type="submit">{{ _("إضافة") }}</button></div>
+</form></dialog>
+{% endif %}
+{% endif %}
+{% endblock %}

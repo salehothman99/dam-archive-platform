@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ _("تسجيل الدخول") }}{% endblock %}
+{% block public %}
+<div class="login-wrap">
+  <section class="login-side">
+    <div class="brand" style="border:0;padding:0"><div class="logo"><svg class="i"><use href="#i-archive"/></svg></div><div>{{ group_name }}</div></div>
+    <div>
+      <h1>{{ _("منصة الأرشفة الإلكترونية") }}</h1>
+      <ul>
+        <li>{{ _("أرشيف مركزي آمن لكل شركة") }}</li>
+        <li>{{ _("بحث عربي ذكي في العناوين ومحتوى الملفات") }}</li>
+        <li>{{ _("تنبيهات قبل انتهاء العقود والتراخيص") }}</li>
+      </ul>
+    </div>
+    <small>© {{ group_name }}</small>
+  </section>
+  <section class="login-form">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">{{ _("تسجيل الدخول") }}</h2>
+        <form method="post" action="{{ url_for('auth.set_lang', code='en' if lang=='ar' else 'ar') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="btn sm" type="submit"><svg class="i"><use href="#i-globe"/></svg>{{ 'English' if lang=='ar' else 'العربية' }}</button>
+        </form>
+      </div>
+      {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+      <form method="post" autocomplete="on">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="email">{{ _("البريد الإلكتروني") }}</label>
+          <input id="email" type="email" name="email" required autofocus dir="ltr" value="{{ request.form.get('email','') }}" autocomplete="username"></div>
+        <div class="field"><label for="password">{{ _("كلمة المرور") }}</label>
+          <input id="password" type="password" name="password" required dir="ltr" autocomplete="current-password"></div>
+        <button class="btn primary" type="submit" style="width:100%">{{ _("دخول") }}</button>
+      </form>
+      <p class="small muted" style="margin-top:14px"><svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-shield"/></svg> {{ _("يُقفل الحساب مؤقتاً بعد عدة محاولات فاشلة.") }}</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

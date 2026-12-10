@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ _("الشركات والإعدادات") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("الشركات والإعدادات") }}</h1><p class="muted">{{ _("كل شركة لها أرشيف مستقل ومعزول تماماً عن غيرها.") }}</p></div>
+<div class="actions"><button class="btn primary" type="button" data-dialog="dlg-new"><svg class="i"><use href="#i-plus"/></svg>{{ _("إضافة شركة") }}</button></div></div>
+<div class="card"><div class="table-wrap"><table class="t responsive">
+<thead><tr><th>{{ _("الشركة") }}</th><th>{{ _("تابعة لـ") }}</th><th>{{ _("الرمز") }}</th><th>{{ _("المستخدمون") }}</th><th>{{ _("المستندات") }}</th><th>{{ _("أيام التنبيه") }}</th><th>{{ _("الحالة") }}</th><th></th></tr></thead><tbody>
+{% for c in comps %}
+<tr><td class="first">{% if c.parent_id %}<span class="sub">↳ </span>{% endif %}<strong>{{ c.name_ar }}</strong>{% if c.name_en %}<br><span class="sub">{{ c.name_en }}</span>{% endif %}</td>
+<td data-label="{{ _('تابعة لـ') }}">{{ c.parent.name_ar if c.parent else '—' }}</td>
+<td data-label="{{ _('الرمز') }}" class="ltr">{{ c.code }}</td><td data-label="{{ _('المستخدمون') }}">{{ counts.get(c.id, 0) }}</td><td data-label="{{ _('المستندات') }}">{{ dcounts.get(c.id, 0) }}</td>
+<td data-label="{{ _('أيام التنبيه') }}" class="ltr">{{ c.alert_days }}</td>
+<td data-label="{{ _('الحالة') }}">{% if c.active %}<span class="badge valid">{{ _("مفعّلة") }}</span>{% else %}<span class="badge">{{ _("معطلة") }}</span>{% endif %}</td>
+<td><button class="btn sm" type="button" data-dialog="dlg-c{{ c.id }}"><svg class="i"><use href="#i-edit"/></svg>{{ _("تعديل") }}</button></td></tr>
+{% endfor %}
+</tbody></table></div></div>
+
+<div class="card" style="margin-top:16px;max-width:720px"><div class="card-h"><h2>{{ _("اسم المجموعة") }}</h2></div><div class="card-b">
+<form method="post" action="{{ url_for('admin.settings') }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="gn">{{ _("بالعربية") }}</label><input id="gn" type="text" name="group_name" value="{{ group_name }}"></div>
+  <div class="field"><label for="gne">{{ _("بالإنجليزية") }}</label><input id="gne" type="text" name="group_name_en" value="{{ group_name_en }}" dir="ltr"></div>
+  <div><button class="btn primary" type="submit">{{ _("حفظ") }}</button></div>
+</form></div></div>
+
+{% for c in comps + [none] %}
+<dialog id="{{ 'dlg-c' ~ c.id if c else 'dlg-new' }}"><form method="post">
+  <div class="dh">{{ _("تعديل الشركة") if c else _("إضافة شركة") }}</div>
+  <div class="db"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if c %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
+    <div class="field"><label>{{ _("الاسم بالعربية") }} *</label><input type="text" name="name_ar" required value="{{ c.name_ar if c else '' }}"></div>
+    <div class="field"><label>{{ _("الاسم بالإنجليزية") }}</label><input type="text" name="name_en" dir="ltr" value="{{ c.name_en if c else '' }}"></div>
+    <div class="field"><label>{{ _("الشركة الأم") }}</label><select name="parent_id">
+      <option value="">{{ _("لا يوجد — شركة رئيسية تحت المجموعة") }}</option>
+      {% for p in parents if not c or p.id != c.id %}<option value="{{ p.id }}" {{ 'selected' if c and c.parent_id == p.id }}>{{ p.name_ar }}</option>{% endfor %}</select>
+      <div class="help">{{ _("الشركة التابعة لها أرشيف معزول، ويديرها مدير شركتها ومدير الشركة الأم.") }}</div></div>
+    <div class="field"><label>{{ _("الرمز") }} *</label><input type="text" name="code" required dir="ltr" maxlength="20" value="{{ c.code if c else '' }}"></div>
+    <div class="field"><label>{{ _("أيام التنبيه قبل الانتهاء") }}</label><input type="text" name="alert_days" dir="ltr" value="{{ c.alert_days if c else '90,30,7' }}"><div class="help">{{ _("مثال: 90,30,7 — يرسل تنبيهاً عند كل حد.") }}</div></div>
+    <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if (not c or c.active) }}>{{ _("الشركة مفعّلة") }}</label>
+  </div>
+  <div class="df"><button class="btn" type="button" data-close>{{ _("إلغاء") }}</button><button class="btn primary" type="submit">{{ _("حفظ") }}</button></div>
+</form></dialog>
+{% endfor %}
+{% endblock %}

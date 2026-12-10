@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import doc_table, custom_inputs with context %}
+{% block title %}{{ folder.name if folder else _("الأرشيف") }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="{{ _('المسار') }}">
+  <a href="{{ url_for('docs.browse') }}">{{ _("الأرشيف") }}</a>
+  {% for c in crumbs %}<span class="sep">/</span>{% if not loop.last %}<a href="{{ url_for('docs.browse', folder_id=c.id) }}">{{ c.name }}</a>{% else %}<span>{{ c.name }}</span>{% endif %}{% endfor %}
+</nav>
+<div class="page-head">
+  <div><h1>{{ folder.name if folder else _("الأرشيف") }}{% if folder and folder.is_department %} <span class="badge upcoming">{{ _("إدارة") }}</span>{% endif %}</h1>
+    <p class="muted small">{{ _("{a} مجلد فرعي · {b} مستند", a=subfolders|length, b=docs|length + kids.values()|map('length')|sum) }}{% if not can_edit %} · <span class="badge">{{ _("مشاهدة فقط") }}</span>{% endif %}</p></div>
+  <div class="actions">
+    {% if can_edit %}
+      <button class="btn primary" type="button" data-dialog="dlg-upload"><svg class="i"><use href="#i-upload"/></svg>{{ _("رفع مستندات") }}</button>
+      <button class="btn" type="button" data-dialog="dlg-folder"><svg class="i"><use href="#i-plus"/></svg>{{ _("مجلد جديد") }}</button>
+    {% endif %}
+    {% if folder and can_edit %}
+      <button class="btn" type="button" data-dialog="dlg-rename"><svg class="i"><use href="#i-edit"/></svg>{{ _("إعادة تسمية") }}</button>
+    {% endif %}
+    {% if folder and (is_admin or can_manage) %}
+      <a class="btn" href="{{ url_for('admin.folder_permissions', folder_id=folder.id) }}"><svg class="i"><use href="#i-lock"/></svg>{{ _("الأعضاء والصلاحيات") if folder.is_department else _("الصلاحيات") }}</a>
+    {% endif %}
+    {% if folder and can_manage %}
+      <a class="btn" href="{{ url_for('docs.department_activity', folder_id=folder.id) }}"><svg class="i"><use href="#i-log"/></svg>{{ _("نشاط الإدارة") }}</a>
+    {% endif %}
+    {% if folder and can_edit %}
+      <form method="post" action="{{ url_for('docs.folder_delete', folder_id=folder.id) }}" data-confirm="{{ _('نقل المجلد «{n}» وكل محتوياته إلى سلة المحذوفات؟', n=folder.name) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit"><svg class="i"><use href="#i-trash"/></svg>{{ _("حذف") }}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if subfolders %}
+<div class="folders">
+  {% for f in subfolders %}
+  <a class="folder-card" href="{{ url_for('docs.browse', folder_id=f.id) }}"><span class="fi"><svg class="i"><use href="#i-folder"/></svg></span>
+    <span><span class="n">{{ f.name }}</span>{% if f.is_department %} <span class="badge upcoming"><svg class="i" style="width:12px;height:12px"><use href="#i-lock"/></svg>{{ _("إدارة") }}</span>{% endif %}<br><span class="sub">{{ _("{n} مستند", n=counts.get(f.id, 0)) }}</span></span></a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  {% if docs %}{{ doc_table(docs, today, kids=kids) }}
+  {% else %}
+  <div class="empty"><svg class="i"><use href="#i-file"/></svg>
+    <p>{{ _("لا توجد مستندات في هذا المجلد.") }}</p>
+    {% if can_edit %}<button class="btn primary" type="button" data-dialog="dlg-upload"><svg class="i"><use href="#i-upload"/></svg>{{ _("رفع مستندات") }}</button>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if can_edit %}
+<dialog id="dlg-folder"><form method="post" action="{{ url_for('docs.folder_create') }}">
+  <div class="dh">{{ _("مجلد جديد") }}</div>
+  <div class="db"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="parent_id" value="{{ folder.id if folder else '' }}">
+    <label for="fname">{{ _("اسم المجلد") }}</label><input id="fname" type="text" name="name" required maxlength="200">
+    {% if not folder and is_admin %}<label class="check" style="margin-top:12px"><input type="checkbox" name="is_department" value="1">{{ _("إدارة مغلقة: لا يراها إلا أعضاؤها") }}</label>{% endif %}</div>
+  <div class="df"><button class="btn" type="button" data-close>{{ _("إلغاء") }}</button><button class="btn primary" type="submit">{{ _("إنشاء") }}</button></div>
+</form></dialog>
+{% if folder %}
+<dialog id="dlg-rename"><form method="post" action="{{ url_for('docs.folder_rename', folder_id=folder.id) }}">
+  <div class="dh">{{ _("إعادة تسمية المجلد") }}</div>
+  <div class="db"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="rname">{{ _("اسم المجلد") }}</label><input id="rname" type="text" name="name" required maxlength="200" value="{{ folder.name }}"></div>
+  <div class="df"><button class="btn" type="button" data-close>{{ _("إلغاء") }}</button><button class="btn primary" type="submit">{{ _("حفظ") }}</button></div>
+</form></dialog>
+{% endif %}
+<dialog id="dlg-upload" style="max-width:720px">
+  <div class="dh">{{ _("رفع مستندات إلى «{n}»", n=folder.name if folder else _("الأرشيف")) }}</div>
+  <div class="db">
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" data-url="{{ url_for('docs.api_upload') }}" data-max-mb="{{ max_file_mb }}"
+         data-allowed="pdf,png,jpg,jpeg,gif,webp,tif,tiff,bmp,doc,docx,xls,xlsx,ppt,pptx,txt,csv">
+      <svg class="i"><use href="#i-upload"/></svg>
+      <p><strong>{{ _("اسحب الملفات وأفلتها هنا") }}</strong><br><span class="muted small">{{ _("أو اضغط للاختيار — PDF، صور، Word، Excel… حتى {n} م.ب للملف", n=max_file_mb) }}</span></p>
+    </div>
+    <input id="file-input" type="file" multiple class="hidden">
+    {% set has_req = fields|selectattr("required")|list %}
+    <details class="ext" style="margin-top:12px" {{ 'open' if has_req }}><summary>{{ _("بيانات مشتركة تُطبّق على كل الملفات") if has_req else _("بيانات مشتركة تُطبّق على كل الملفات (اختياري)") }}</summary>
+      <form id="upload-meta" class="form-grid" style="margin-top:10px">
+        <input type="hidden" name="folder_id" value="{{ folder.id if folder else '' }}">
+        <div class="field"><label for="u-cat">{{ _("التصنيف") }}</label><select id="u-cat" name="category_id"><option value="">—</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="u-party">{{ _("الجهة") }}</label><input id="u-party" type="text" name="party"></div>
+        <div class="field"><label for="u-issue">{{ _("تاريخ الإصدار") }}</label><input id="u-issue" type="date" name="issue_date"></div>
+        <div class="field"><label for="u-exp">{{ _("تاريخ الانتهاء") }}</label><input id="u-exp" type="date" name="expiry_date"></div>
+        <div class="field full"><label for="u-tags">{{ _("الوسوم") }}</label><input id="u-tags" type="text" name="tags" placeholder="{{ _('مفصولة بفواصل') }}"></div>
+        {{ custom_inputs(fields, {}, "u-cf") }}
+      </form>
+    </details>
+    <div id="uplist" class="uplist"></div>
+  </div>
+  <div class="df"><a id="upload-done" class="btn primary hidden" href="{{ request.path }}">{{ _("تحديث القائمة") }}</a><button class="btn" type="button" data-close>{{ _("إغلاق") }}</button></div>
+</dialog>
+{% endif %}
+{% endblock %}

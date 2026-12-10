@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import doc_table, pager with context %}
+{% block title %}{{ _("البحث المتقدم") }}{% endblock %}
+{% block body_attrs %}data-highlight="{{ toks|join(' ') }}"{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("البحث المتقدم") }}</h1>
+<p class="muted small">{{ _("البحث يتجاهل التشكيل والهمزات والتاء المربوطة، ويشمل محتوى الملفات بعد استخراج النص.") }}</p></div>
+<div class="actions">{% if searched %}<a class="btn" href="{{ url_for('main.export_csv', **args.to_dict()) }}"><svg class="i"><use href="#i-download"/></svg>{{ _("تصدير النتائج CSV") }}</a>{% endif %}</div></div>
+<form class="card card-b" method="get" style="margin-bottom:16px">
+  <div class="filters">
+    <div class="field q"><label for="q">{{ _("كلمات البحث") }}</label><input id="q" type="search" name="q" value="{{ args.get('q','') }}" placeholder="{{ _('مثال: عقد صيانة المصاعد') }}"></div>
+    {% if not scope_all %}
+    <div class="field"><label for="folder">{{ _("المجلد") }}</label><select id="folder" name="folder"><option value="">{{ _("كل المجلدات") }}</option>
+      {% for f in folders %}<option value="{{ f.id }}" {{ 'selected' if args.get('folder')|string == f.id|string }}>{{ f.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="category">{{ _("التصنيف") }}</label><select id="category" name="category"><option value="">{{ _("الكل") }}</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if args.get('category')|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="field"><label for="expiry">{{ _("حالة الانتهاء") }}</label><select id="expiry" name="expiry">
+      {% for v, l in [('', _("الكل")), ('expired', _("منتهية")), ('30', _("خلال 30 يوماً")), ('90', _("خلال 90 يوماً")), ('has', _("لها تاريخ انتهاء"))] %}
+      <option value="{{ v }}" {{ 'selected' if args.get('expiry','')==v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="sort">{{ _("الترتيب") }}</label><select id="sort" name="sort">
+      {% for v, l in [('recent', _("الأحدث")), ('title', _("العنوان")), ('expiry', _("تاريخ الانتهاء")), ('issue', _("تاريخ الإصدار"))] %}
+      <option value="{{ v }}" {{ 'selected' if args.get('sort','recent')==v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="party">{{ _("الجهة") }}</label><input id="party" type="text" name="party" value="{{ args.get('party','') }}"></div>
+    <div class="field"><label for="tag">{{ _("وسم") }}</label><input id="tag" type="text" name="tag" value="{{ args.get('tag','') }}"></div>
+    {% if fields %}
+    <div class="field"><label for="cf">{{ _("حقل إضافي") }}</label><select id="cf" name="cf"><option value="">—</option>
+      {% for f in fields %}<option value="{{ f.id }}" {{ 'selected' if args.get('cf')==f.id|string }}>{{ f.label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="cfv">{{ _("قيمة الحقل") }}</label><input id="cfv" type="text" name="cfv" value="{{ args.get('cfv','') }}"></div>
+    {% endif %}
+    <div class="field"><label for="from">{{ _("تاريخ الإصدار من") }}</label><input id="from" type="date" name="from" value="{{ args.get('from','') }}"></div>
+    <div class="field"><label for="to">{{ _("إلى") }}</label><input id="to" type="date" name="to" value="{{ args.get('to','') }}"></div>
+    <div class="field btn-row">
+      {% if companies and companies|length > 1 %}<label class="check"><input type="checkbox" name="scope" value="all" {{ 'checked' if scope_all }}>{{ _("كل الشركات") if current_user.is_group_admin else _("الشركة وتابعاتها") }}</label>{% endif %}
+      <button class="btn primary" type="submit"><svg class="i"><use href="#i-search"/></svg>{{ _("بحث") }}</button>
+      <a class="btn ghost" href="{{ url_for('main.search') }}">{{ _("مسح") }}</a>
+    </div>
+  </div>
+</form>
+{% if searched %}
+<p class="muted">{{ _("عدد النتائج: {n}", n=total) }}</p>
+<div class="card">
+  {% if docs %}{{ doc_table(docs, today, show_folder=not scope_all, show_company=scope_all, snippet=snippet) }}
+  {% else %}<div class="empty"><svg class="i"><use href="#i-search"/></svg><p>{{ _("لا توجد نتائج مطابقة. جرّب كلمات أقل أو أزل بعض عوامل التصفية.") }}</p></div>{% endif %}
+</div>
+{{ pager(page, per, total, args, 'main.search') }}
+{% else %}
+<div class="card empty"><svg class="i"><use href="#i-search"/></svg><p>{{ _("اكتب كلمة أو رقم مستند أو اسم جهة، أو اختر عوامل التصفية.") }}</p></div>
+{% endif %}
+{% endblock %}

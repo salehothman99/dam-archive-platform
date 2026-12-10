@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ _("النسخ الاحتياطي") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("النسخ الاحتياطي") }}</h1><p class="muted">{{ _("كل نسخة ملف واحد يضم قاعدة البيانات وجميع الملفات. تُنشأ نسخة تلقائية كل ليلة.") }}</p></div>
+<div class="actions"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit"><svg class="i"><use href="#i-db"/></svg>{{ _("إنشاء نسخة الآن") }}</button></form></div></div>
+<div class="card"><div class="table-wrap"><table class="t">
+<thead><tr><th>{{ _("الملف") }}</th><th>{{ _("التاريخ") }}</th><th>{{ _("الحجم") }}</th><th></th></tr></thead><tbody>
+{% for b in items %}<tr><td class="ltr">{{ b.name }}</td><td class="ltr small">{{ b.created.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ b.size|size }}</td>
+<td><a class="btn sm" href="{{ url_for('admin.backup_download', name=b.name) }}"><svg class="i"><use href="#i-download"/></svg>{{ _("تنزيل") }}</a></td></tr>
+{% else %}<tr><td colspan="4" class="muted">{{ _("لا توجد نسخ احتياطية بعد.") }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card card-b" style="margin-top:16px"><h3>{{ _("الاستعادة") }}</h3><p class="small muted">{{ _("استعادة نسخة تتم من الخادم بأمر واحد: scripts/restore.sh — راجع دليل التشغيل. احفظ نسخة خارج الخادم بانتظام.") }}</p></div>
+{% endblock %}

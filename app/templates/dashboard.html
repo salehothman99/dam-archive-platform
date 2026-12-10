@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import expiry_badge, ficon, hbars, columns with context %}
+{% block title %}{{ _("لوحة الشركة") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ company.name(lang) }}</h1><p class="muted">{{ _("نظرة عامة على أرشيف الشركة") }}</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('docs.browse') }}"><svg class="i"><use href="#i-folder"/></svg>{{ _("تصفح الأرشيف") }}</a>
+  </div>
+</div>
+<div class="grid g-4">
+  <div class="card stat"><div class="label"><svg class="i"><use href="#i-file"/></svg>{{ _("إجمالي المستندات") }}</div><div class="value">{{ stats.total }}</div><div class="hint">{{ _("{n} مجلد", n=stats.folders) }} · {{ stats.size|size }}</div></div>
+  <div class="card stat"><div class="label"><svg class="i"><use href="#i-upload"/></svg>{{ _("أضيفت هذا الشهر") }}</div><div class="value">{{ stats.added_month }}</div></div>
+  <a class="card stat warn" href="{{ url_for('main.search', expiry='30') }}"><div class="label"><svg class="i"><use href="#i-clock"/></svg>{{ _("تنتهي خلال 30 يوماً") }}</div><div class="value">{{ stats.soon }}</div><div class="hint">{{ _("وخلال 31–90 يوماً: {n}", n=stats.upcoming) }}</div></a>
+  <a class="card stat bad" href="{{ url_for('main.search', expiry='expired') }}"><div class="label"><svg class="i"><use href="#i-alert"/></svg>{{ _("منتهية الصلاحية") }}</div><div class="value">{{ stats.expired }}</div></a>
+</div>
+
+<div class="grid g-2" style="margin-top:16px">
+  <div class="card">
+    <div class="card-h"><h2>{{ _("مستندات تقترب من الانتهاء") }}</h2><a class="small" href="{{ url_for('main.alerts') }}">{{ _("عرض الكل") }}</a></div>
+    <div class="card-b" style="padding-top:4px">
+      {% if expiring %}
+      <div class="vlist">
+      {% for d in expiring %}
+        <div class="vi"><a class="doc-title grow" href="{{ url_for('docs.document', doc_id=d.id) }}">{{ ficon(d.current) }}<span>{{ d.title }}<br><span class="sub">{{ d.expiry_date|d }}{% if d.party %} · {{ d.party }}{% endif %}</span></span></a>{{ expiry_badge(d, today) }}</div>
+      {% endfor %}
+      </div>
+      {% else %}<p class="muted">{{ _("لا توجد مستندات تقترب من الانتهاء.") }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ _("المستندات حسب التصنيف") }}</h2></div>
+    <div class="card-b">{{ hbars(stats.by_category, _("بدون تصنيف")) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ _("المستندات المضافة شهرياً") }}</h2><span class="small muted">{{ _("آخر 12 شهراً") }}</span></div>
+    <div class="card-b">{{ columns(stats.monthly) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ _("أحدث المستندات") }}</h2></div>
+    <div class="card-b" style="padding-top:4px">
+      {% if recent %}<div class="vlist">
+      {% for d in recent %}<div class="vi"><a class="doc-title grow" href="{{ url_for('docs.document', doc_id=d.id) }}">{{ ficon(d.current) }}<span>{{ d.title }}<br><span class="sub">{{ d.created_at.strftime('%Y-%m-%d') }}{% if d.folder %} · {{ d.folder.name }}{% endif %}</span></span></a></div>{% endfor %}
+      </div>{% else %}<p class="muted">{{ _("لم تتم إضافة مستندات بعد.") }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% if activity %}
+<div class="card" style="margin-top:16px">
+  <div class="card-h"><h2>{{ _("آخر النشاطات") }}</h2><a class="small" href="{{ url_for('admin.audit_log') }}">{{ _("سجل النشاط الكامل") }}</a></div>
+  <div class="table-wrap"><table class="t"><tbody>
+  {% for a in activity %}<tr><td class="nowrap muted small ltr">{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ a.user.name if a.user else (a.user_label or '—') }}</td><td>{{ action_label(a.action) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}

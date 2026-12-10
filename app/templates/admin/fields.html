@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ _("الحقول الإضافية") }}{% endblock %}
+{% macro field_form(f=None) %}
+<form method="post" class="form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if f %}<input type="hidden" name="id" value="{{ f.id }}">{% endif %}
+  {% set p = 'f' ~ (f.id if f else 'new') %}
+  <div class="field"><label for="{{ p }}-label">{{ _("اسم الحقل") }} *</label><input id="{{ p }}-label" type="text" name="label" required maxlength="150" value="{{ f.label if f else '' }}" placeholder="{{ _('مثال: قيمة العقد') }}"></div>
+  <div class="field"><label for="{{ p }}-type">{{ _("النوع") }}</label><select id="{{ p }}-type" name="field_type">
+    {% for t in types %}<option value="{{ t }}" {{ 'selected' if f and f.field_type == t }}>{{ field_type_label(t) }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="{{ p }}-cat">{{ _("يظهر مع") }}</label><select id="{{ p }}-cat" name="category_id"><option value="">{{ _("كل التصنيفات") }}</option>
+    {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if f and f.category_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="{{ p }}-order">{{ _("الترتيب") }}</label><input id="{{ p }}-order" type="number" name="sort_order" value="{{ f.sort_order if f else 0 }}" class="ltr"></div>
+  <div class="field full"><label for="{{ p }}-opts">{{ _("خيارات القائمة") }}</label><textarea id="{{ p }}-opts" name="options" rows="3" placeholder="{{ _('خيار في كل سطر — لنوع «قائمة اختيارات» فقط') }}">{{ f.options if f and f.options else '' }}</textarea></div>
+  <label class="check field full"><input type="checkbox" name="required" value="1" {{ 'checked' if f and f.required }}>{{ _("حقل إلزامي عند الإضافة والتعديل") }}</label>
+  <div class="btn-row full"><button class="btn primary" type="submit">{{ _("حفظ") if f else _("إضافة") }}</button></div>
+</form>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("الحقول الإضافية") }}</h1>
+<p class="muted">{{ company.name(lang) }} — {{ _("حقول تحددها الشركة تظهر عند إضافة المستندات وتعديلها، ويشملها البحث والتصدير والاستيراد.") }}</p></div></div>
+<div class="grid g-2">
+<div class="card"><div class="table-wrap"><table class="t">
+<thead><tr><th>{{ _("الحقل") }}</th><th>{{ _("النوع") }}</th><th>{{ _("يظهر مع") }}</th><th>{{ _("المستندات") }}</th><th>{{ _("الحالة") }}</th><th></th></tr></thead><tbody>
+{% for f in fields %}
+<tr><td><strong>{{ f.label }}</strong>{% if f.required %} <span class="badge">{{ _("إلزامي") }}</span>{% endif %}
+  {% if f.field_type == 'select' %}<div class="muted small">{{ f.choices()|join('، ') }}</div>{% endif %}</td>
+<td>{{ field_type_label(f.field_type) }}</td>
+<td>{{ f.category.name if f.category else _("كل التصنيفات") }}</td>
+<td>{{ usage.get(f.id|string, 0) }}</td>
+<td>{% if f.active %}<span class="badge valid">{{ _("مفعّل") }}</span>{% else %}<span class="badge">{{ _("معطّل") }}</span>{% endif %}</td>
+<td><div class="btn-row">
+  <details class="ext"><summary class="btn sm">{{ _("تعديل") }}</summary><div style="min-width:320px;margin-top:8px">{{ field_form(f) }}</div></details>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="action" value="toggle"><button class="btn sm" type="submit">{{ _("تعطيل") if f.active else _("تفعيل") }}</button></form>
+  <form method="post" data-confirm="{{ _('حذف الحقل نهائياً مع قيمه في كل المستندات؟ للإخفاء فقط استخدم «تعطيل».') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="action" value="delete"><button class="btn sm danger" type="submit">{{ _("حذف") }}</button></form>
+</div></td></tr>
+{% else %}<tr><td colspan="6" class="muted">{{ _("لا توجد حقول إضافية بعد.") }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card"><div class="card-h"><h2>{{ _("حقل جديد") }}</h2></div><div class="card-b">{{ field_form() }}</div></div>
+</div>
+{% endblock %}

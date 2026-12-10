@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _("استيراد الأرشيف") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("استيراد الأرشيف الحالي") }}</h1><p class="muted">{{ _("ارفع ملف فهرس (Excel أو CSV) مع ملفات المستندات دفعة واحدة إلى «{c}».", c=company.name(lang)) }}</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('admin.import_template') }}"><svg class="i"><use href="#i-download"/></svg>{{ _("تنزيل قالب Excel") }}</a></div></div>
+<div class="grid g-2">
+<form class="card card-b" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="sheet">{{ _("1. ملف الفهرس (xlsx أو csv)") }} *</label><input id="sheet" type="file" name="sheet" accept=".xlsx,.csv" required></div>
+  <div class="field"><label>{{ _("2. ملفات المستندات") }}</label>
+    <div class="btn-row" style="margin-bottom:8px">
+      <label class="check"><input type="radio" name="src" value="zip" checked data-src-toggle>{{ _("ملف ZIP") }}</label>
+      <label class="check"><input type="radio" name="src" value="folder" data-src-toggle>{{ _("مجلد من جهازك") }}</label>
+    </div>
+    <div data-src="zip"><input type="file" name="bundle" accept=".zip" aria-label="ZIP"></div>
+    <div data-src="folder" class="hidden"><input type="file" name="folder" webkitdirectory directory multiple aria-label="{{ _('مجلد') }}"></div>
+    <div class="help">{{ _("اختياري: يمكن استيراد البيانات الوصفية فقط دون ملفات.") }}</div></div>
+  <button class="btn primary" type="submit"><svg class="i"><use href="#i-import"/></svg>{{ _("بدء الاستيراد") }}</button>
+  <p class="small muted" style="margin-top:10px">{{ _("للأرشيفات الكبيرة جداً (آلاف الملفات) استخدم أمر الاستيراد من الخادم الموضح في دليل التشغيل.") }}</p>
+</form>
+<div class="card card-b"><h3>{{ _("طريقة التجهيز") }}</h3>
+<ol class="small">
+  <li>{{ _("نزّل القالب واملأ صفاً لكل مستند. الأعمدة: العنوان، رقم المستند، مسار المجلد، التصنيف، الجهة، تاريخ الإصدار، تاريخ الانتهاء، الوسوم، ملاحظات، اسم الملف.") }}</li>
+  <li>{{ _("مسار المجلد مثل «العقود/2024» يُنشأ تلقائياً، وكذلك التصنيفات الجديدة.") }}</li>
+  <li>{{ _("اسم الملف هو المسار النسبي داخل ملف ZIP أو المجلد، أو اسم الملف فقط.") }}</li>
+  <li>{{ _("يُستورد كل صف مستقلاً: الصفوف السليمة تُحفظ، والصفوف الفاشلة تظهر في التقرير مع السبب.") }}</li>
+</ol></div>
+</div>
+{% if jobs %}
+<div class="card" style="margin-top:16px"><div class="card-h"><h2>{{ _("عمليات الاستيراد السابقة") }}</h2></div>
+<div class="table-wrap"><table class="t"><thead><tr><th>{{ _("التاريخ") }}</th><th>{{ _("الملف") }}</th><th>{{ _("نجح") }}</th><th>{{ _("فشل") }}</th><th></th></tr></thead><tbody>
+{% for j in jobs %}<tr><td class="ltr small">{{ j.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ j.source_name }}</td><td><span class="badge valid">{{ j.succeeded }}</span></td><td>{% if j.failed %}<span class="badge expired">{{ j.failed }}</span>{% else %}0{% endif %}</td>
+<td><a class="btn sm" href="{{ url_for('admin.import_report', job_id=j.id) }}">{{ _("التقرير") }}</a></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+{% endblock %}
